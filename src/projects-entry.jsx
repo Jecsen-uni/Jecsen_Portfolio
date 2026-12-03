@@ -10,7 +10,9 @@ const projects = [
     role: 'Quality assurance · Team project',
     description: 'A personal finance app for tracking income and expenses, managing wallets, and reviewing spending through charts and transaction history.',
     contribution: 'I tested the app’s main flows and debugged issues that surfaced during testing.',
-    tools: ['Flutter', 'Dart', 'Node.js', 'Express', 'MySQL']
+    tools: ['Flutter', 'Dart', 'Node.js', 'Express', 'MySQL'],
+    repository: 'https://github.com/Pteraaaa/SoftEng_Kel10',
+    backendRepository: 'https://github.com/MarcelinuZz/PocketLogBackend'
   },
   {
     label: 'HabitFlow',
@@ -18,28 +20,32 @@ const projects = [
     role: 'Solo full-stack developer',
     description: 'A habit tracker with a NestJS REST API, PostgreSQL storage, and Flutter and browser clients.',
     contribution: 'I built the backend and both clients. The backend uses Clean Architecture and the Repository Pattern to keep habit logic separate from HTTP and storage.',
-    tools: ['TypeScript', 'NestJS', 'PostgreSQL', 'Flutter', 'Zod', 'Jest']
+    tools: ['TypeScript', 'NestJS', 'PostgreSQL', 'Flutter', 'Zod', 'Jest'],
+    repository: 'https://github.com/Jecsen-uni/HabitFlow'
   },
   {
-    label: 'VPN & Firewall Lab',
+    label: 'Tern_VPN_Firewall',
     theme: 'network',
-    tools: ['WireGuard', 'UFW', 'Bash'],
-    description: 'Explore how a WireGuard VPN and firewall rules can give different devices the access they need.'
+    tools: ['WireGuard', 'Windows Defender Firewall', 'PowerShell', 'WPF'],
+    description: 'A Windows desktop app that manages WireGuard VPN profiles and blocks outbound traffic for individual apps through Windows Defender Firewall.',
+    repository: 'https://github.com/Jecsen-uni/Tern_VPN_Firewall'
   },
   {
-    label: 'Linux Server Monitoring & Alerting',
+    label: 'Linux_Dashboard',
     theme: 'monitoring',
-    tools: ['Linux', 'Prometheus', 'Grafana'],
-    description: 'Monitor Linux server health and availability with Prometheus and Grafana, and practice responding to alerts.'
+    tools: ['Ubuntu', 'Prometheus', 'Grafana', 'Node Exporter', 'Blackbox Exporter'],
+    description: 'A monitoring and alerting lab for two Ubuntu servers. Prometheus collects host metrics and checkout availability, and Grafana displays the results.',
+    repository: 'https://github.com/Jecsen-uni/Linux_Dashboard'
   },
   {
-    label: 'Omni POS',
+    label: 'Omni_POS',
     theme: 'checkout',
     tools: ['Node.js', 'PostgreSQL', 'Docker Compose', 'GitHub Actions'],
-    description: 'A point-of-sale project for a drink shop, with checkout, inventory tracking, and automated deployment.'
+    description: 'A single-store point-of-sale app with separate workspaces for customers, employees, and owners. It handles checkout, records sales, and updates inventory when a sale is recorded.',
+    repository: 'https://github.com/Jecsen-uni/Omni_POS'
   },
   {
-    label: 'MinotaurRaid',
+    label: 'MinotaurRaid-Java',
     theme: 'minotaur-raid',
     directoryOnly: true,
     role: 'Code reengineering · Team project',
@@ -48,7 +54,7 @@ const projects = [
     repository: 'https://github.com/Jecsen-uni/MinotaurRaid-Java'
   },
   {
-    label: 'BloodyRPG',
+    label: 'bloodyrpg',
     theme: 'bloody-rpg',
     directoryOnly: true,
     description: 'A Java Swing turn-based RPG. Players choose a Warrior, Archer, or Mage, explore Northgate Village, and prepare for dungeon battles by healing at the market or upgrading at the forge.',
