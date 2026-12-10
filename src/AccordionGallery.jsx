@@ -182,58 +182,70 @@ const AccordionGallery = ({
   };
 
   return (
-    <div
-      ref={rootRef}
-      className={`accordion-gallery${vertical ? ' accordion-gallery--vertical' : ''}${className ? ` ${className}` : ''}`}
-      style={{
-        '--ag-accent': accentColor,
-        '--ag-overlay': overlayColor,
-        '--ag-text': textColor,
-        '--ag-gap': `${gap}px`,
-        '--ag-radius': `${radius}px`,
-        height: vertical ? `${Math.round(height * 1.6)}px` : `${height}px`
-      }}
-      role="group"
-      aria-label="Highlighted project gallery"
-    >
-      {items.map((item, i) => {
-        const isActive = i === active;
-        const Tag = item.link ? 'a' : 'button';
-        return (
-          <Tag
-            key={i}
-            ref={el => { panelRefs.current[i] = el; }}
-            className={`ag-panel${isActive ? ' ag-panel--active' : ''}`}
-            style={{ borderRadius: `${radius}px` }}
-            href={item.link || undefined}
-            type={item.link ? undefined : 'button'}
-            data-theme={item.theme}
-            onClick={e => handleClick(i, e)}
-            onMouseEnter={() => handleEnter(i)}
-            onFocus={() => setActive(i)}
-            onKeyDown={e => handleKeyDown(i, e)}
-            aria-current={isActive ? 'true' : undefined}
-            aria-haspopup={onProjectOpen ? 'dialog' : undefined}
-            aria-label={item.label}
-          >
-            <span className="ag-panel__frame">
-              <span className="ag-panel__media" ref={el => { mediaRefs.current[i] = el; }}>
-                {item.image && <img src={item.image} alt={item.alt || ''} draggable="false" />}
-              </span>
-              <span className="ag-panel__overlay" aria-hidden="true" />
-            </span>
-            {showLabels && (
-              <span className="ag-panel__label" aria-hidden="true">
-                <span className="ag-panel__bar" ref={el => { barRefs.current[i] = el; }} />
-                <span className="ag-panel__text" ref={el => { textRefs.current[i] = el; }}>
-                  {item.label}
+    <>
+      <div
+        ref={rootRef}
+        className={`accordion-gallery${vertical ? ' accordion-gallery--vertical' : ''}${className ? ` ${className}` : ''}`}
+        style={{
+          '--ag-accent': accentColor,
+          '--ag-overlay': overlayColor,
+          '--ag-text': textColor,
+          '--ag-gap': `${gap}px`,
+          '--ag-radius': `${radius}px`,
+          height: vertical ? `${Math.round(height * 1.6)}px` : `${height}px`
+        }}
+        role="group"
+        aria-label="Highlighted project gallery"
+      >
+        {items.map((item, i) => {
+          const isActive = i === active;
+          const Tag = item.link ? 'a' : 'button';
+          return (
+            <Tag
+              key={item.label}
+              ref={el => { panelRefs.current[i] = el; }}
+              className={`ag-panel${isActive ? ' ag-panel--active' : ''}`}
+              style={{ borderRadius: `${radius}px` }}
+              href={item.link || undefined}
+              type={item.link ? undefined : 'button'}
+              data-theme={item.theme}
+              onClick={e => handleClick(i, e)}
+              onMouseEnter={() => handleEnter(i)}
+              onFocus={() => setActive(i)}
+              onKeyDown={e => handleKeyDown(i, e)}
+              aria-current={isActive ? 'true' : undefined}
+              aria-haspopup={onProjectOpen ? 'dialog' : undefined}
+              aria-label={item.label}
+            >
+              <span className="ag-panel__frame">
+                <span className="ag-panel__media" ref={el => { mediaRefs.current[i] = el; }}>
+                  {item.image && <img src={item.image} alt={item.alt || ''} loading="lazy" decoding="async" draggable="false" />}
                 </span>
+                <span className="ag-panel__overlay" aria-hidden="true" />
               </span>
-            )}
-          </Tag>
-        );
-      })}
-    </div>
+              {showLabels && (
+                <span className="ag-panel__label" aria-hidden="true">
+                  <span className="ag-panel__bar" ref={el => { barRefs.current[i] = el; }} />
+                  <span className="ag-panel__text" ref={el => { textRefs.current[i] = el; }}>
+                    {item.label}
+                  </span>
+                </span>
+              )}
+            </Tag>
+          );
+        })}
+      </div>
+      {count > 1 && (
+        <div className="ag-controls" role="group" aria-label="Browse highlighted projects">
+          <button type="button" aria-label="Previous project" onClick={() => setActive(index => (index + count - 1) % count)}>
+            <span aria-hidden="true">←</span>
+          </button>
+          <button type="button" aria-label="Next project" onClick={() => setActive(index => (index + 1) % count)}>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      )}
+    </>
   );
 };
 

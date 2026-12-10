@@ -44,6 +44,31 @@
     0 10px 30px -18px rgba(0, 0, 0, 0.8);
 }
 
+.ag-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-top: .85rem;
+}
+
+.ag-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.ag-controls button:hover {
+  border-color: var(--focus);
+}
+
 .ag-panel__frame {
   position: absolute;
   inset: 0;

@@ -1,3 +1,14 @@
+export function setProjectArt(art, project) {
+  const image = document.createElement('img');
+  image.src = project.image;
+  image.alt = project.alt;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  art.dataset.theme = project.theme;
+  art.removeAttribute('aria-hidden');
+  art.replaceChildren(image);
+}
+
 export function createProjectDialog(projects) {
   const dialog = document.createElement('dialog');
   dialog.className = 'project-dialog';
@@ -22,10 +33,7 @@ export function createProjectDialog(projects) {
         <h3>Overview</h3>
         <p class="project-dialog-description"></p>
         <p class="project-dialog-contribution" hidden></p>
-        <div class="project-repositories">
-          <a class="button button-primary" data-repository target="_blank" rel="noopener"><span data-repository-label>View Repository</span> <span aria-hidden="true">↗</span></a>
-          <a class="button" data-backend-repository target="_blank" rel="noopener" hidden>View Backend Repository <span aria-hidden="true">↗</span></a>
-        </div>
+        <a class="button button-primary project-repository" data-repository target="_blank" rel="noopener">View Repository <span aria-hidden="true">↗</span></a>
       </div>
     </div>`;
   document.body.append(dialog);
@@ -37,8 +45,6 @@ export function createProjectDialog(projects) {
   const title = dialog.querySelector('h2');
   const overview = dialog.querySelector('.project-dialog-description');
   const repository = dialog.querySelector('[data-repository]');
-  const repositoryLabel = dialog.querySelector('[data-repository-label]');
-  const backendRepository = dialog.querySelector('[data-backend-repository]');
   const position = dialog.querySelector('[data-position]');
   const close = dialog.querySelector('[data-close]');
   let active = 0;
@@ -48,7 +54,7 @@ export function createProjectDialog(projects) {
     active = (index + projects.length) % projects.length;
     const project = projects[active];
     position.textContent = `${active + 1} / ${projects.length}`;
-    art.dataset.theme = project.theme;
+    setProjectArt(art, project);
     title.textContent = project.label;
     role.textContent = project.role ?? '';
     role.hidden = !project.role;
@@ -56,13 +62,6 @@ export function createProjectDialog(projects) {
     contribution.hidden = !project.contribution;
     overview.textContent = project.description;
     repository.href = project.repository;
-    backendRepository.hidden = !project.backendRepository;
-    repositoryLabel.textContent = project.backendRepository ? 'View Frontend Repository' : 'View Repository';
-    if (project.backendRepository) {
-      backendRepository.href = project.backendRepository;
-    } else {
-      backendRepository.removeAttribute('href');
-    }
     tools.replaceChildren(...(project.tools ?? []).map(name => {
       const item = document.createElement('li');
       item.textContent = name;

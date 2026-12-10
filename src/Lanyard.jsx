@@ -879,8 +879,47 @@ const Lanyard = ({
     let placed = false;
     let hovering = false;
     let press = null;
+    let grabbedPointer = null;
+    let expanded = false;
+    let settledSince = null;
+    let expandedFrame = '';
+    let surfaceKey = '';
     let imageToken = 0;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+    const sizeSurface = (width, height) => {
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const key = `${width}|${height}|${pixelRatio}`;
+      if (key === surfaceKey) return;
+      renderer.setDrawingBufferSize(width, height, pixelRatio);
+      surfaceKey = key;
+    };
+
+    const syncExpandedView = () => {
+      const { left, top } = container.getBoundingClientRect();
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const key = `${left}|${top}|${width}|${height}|${view.width}|${view.height}`;
+      if (key === expandedFrame || !width || !height) return;
+      sizeSurface(width, height);
+      // Extend the hero's original camera frame to cover the viewport at the same scale.
+      camera.setViewOffset(view.width, view.height, -left, -top, width, height);
+      expandedFrame = key;
+    };
+
+    const setExpanded = value => {
+      if (expanded === value) return;
+      expanded = value;
+      settledSince = null;
+      expandedFrame = '';
+      canvas.classList.toggle('lanyard-canvas--expanded', expanded);
+      if (expanded) {
+        syncExpandedView();
+      } else {
+        camera.clearViewOffset();
+        sizeSurface(view.width, view.height);
+      }
+    };
 
     const paintFaces = () => {
       const s = settingsRef.current;
@@ -1009,7 +1048,7 @@ const Lanyard = ({
         clampMesh.geometry.dispose();
         clampMesh.geometry = buildClampGeometry(strapScale);
       }
-      canvas.style.touchAction = s.interactive ? 'pan-y' : 'auto';
+      container.style.touchAction = s.interactive ? 'pan-y' : 'auto';
 
       applied = { layoutKey, framingKey, imageKey, faceKey, strapColor: s.strapColor, strapScale };
       start();
@@ -1095,6 +1134,7 @@ const Lanyard = ({
     };
 
     const render = () => {
+      if (expanded) syncExpandedView();
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
       updateBand();
@@ -1135,19 +1175,32 @@ const Lanyard = ({
       last = now;
       time += dt;
       const current = physics();
+      if (expanded && sim.grab) {
+        syncExpandedView();
+        sim.grab.target.copy(dragTarget);
+        keepCardInViewport(sim.grab);
+      }
       stepSimulation(sim, dt, current, time);
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
         sim.grab = null;
         placeHanging(sim, layout, false);
       }
+      if (expanded && !sim.grab) {
+        if (body.velocity.lengthSq() < 0.15 ** 2 && body.angular.lengthSq() < 0.25 ** 2) {
+          settledSince ??= now;
+        } else {
+          settledSince = null;
+        }
+        if (!visible || (settledSince !== null && now - settledSince > 220)) setExpanded(false);
+      }
       render();
       const resting = sim.calm > 1.2 && !sim.grab && current.breeze === 0;
-      if (visible && !resting) raf = requestAnimationFrame(tick);
+      if (expanded || (visible && !resting)) raf = requestAnimationFrame(tick);
     };
 
     const start = () => {
-      if (raf || !visible || !alive) return;
+      if (raf || (!visible && !expanded) || !alive) return;
       sim.calm = 0;
       last = performance.now();
       raf = requestAnimationFrame(tick);
@@ -1155,8 +1208,45 @@ const Lanyard = ({
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1));
+    const dragTarget = new THREE.Vector3();
+    const topLeft = new THREE.Vector3();
+    const bottomRight = new THREE.Vector3();
+    const corner = new THREE.Vector3();
+
+    const keepCardInViewport = grab => {
+      const paddingX = 16 / canvas.clientWidth;
+      const paddingY = 16 / canvas.clientHeight;
+      topLeft.set(-1 + paddingX, 1 - paddingY, 0).unproject(camera).sub(camera.position);
+      bottomRight.set(1 - paddingX, -1 + paddingY, 0).unproject(camera).sub(camera.position);
+      topLeft.divideScalar(-topLeft.z);
+      bottomRight.divideScalar(-bottomRight.z);
+      let minX = -Infinity;
+      let maxX = Infinity;
+      let minY = -Infinity;
+      let maxY = Infinity;
+      const halfWidth = layout.width / 2;
+      const halfHeight = layout.height / 2;
+      const halfDepth = THICKNESS / 2 + BEVEL;
+      // Find the range in which every corner fits, keeping the original grab point.
+      for (const x of [-halfWidth, halfWidth]) {
+        for (const y of [-halfHeight, halfHeight]) {
+          for (const z of [-halfDepth, halfDepth]) {
+            corner.set(x, y, z).sub(grab.local).applyQuaternion(sim.body.quaternion);
+            const depth = camera.position.z - grab.target.z - corner.z;
+            minX = Math.max(minX, topLeft.x * depth - corner.x);
+            maxX = Math.min(maxX, bottomRight.x * depth - corner.x);
+            minY = Math.max(minY, bottomRight.y * depth - corner.y);
+            maxY = Math.min(maxY, topLeft.y * depth - corner.y);
+          }
+        }
+      }
+      grab.target.x = clamp(grab.target.x, minX, maxX);
+      grab.target.y = clamp(grab.target.y, minY, maxY);
+    };
 
     const toPointer = event => {
+      if (expanded) syncExpandedView();
       const rect = canvas.getBoundingClientRect();
       pointer.set(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -1172,7 +1262,7 @@ const Lanyard = ({
     };
 
     const setCursor = value => {
-      if (canvas.style.cursor !== value) canvas.style.cursor = value;
+      if (container.style.cursor !== value) container.style.cursor = value;
     };
 
     const flip = point => {
@@ -1188,19 +1278,21 @@ const Lanyard = ({
     };
 
     const onPointerDown = event => {
-      if (!settingsRef.current.interactive || event.button > 0) return;
+      if (!settingsRef.current.interactive || event.button > 0 || grabbedPointer !== null) return;
       toPointer(event);
       const hit = pickCard();
       if (!hit) return;
       sim.grab = {
         local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
         rotation: sim.body.quaternion.clone(),
-        reach: hit.distance,
         from: hit.point.clone(),
         target: hit.point.clone()
       };
+      dragPlane.constant = -hit.point.z;
+      dragTarget.copy(hit.point);
+      grabbedPointer = event.pointerId;
       press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
-      canvas.setPointerCapture?.(event.pointerId);
+      container.setPointerCapture?.(event.pointerId);
       setCursor('grabbing');
       event.preventDefault();
       start();
@@ -1208,24 +1300,31 @@ const Lanyard = ({
 
     const onPointerMove = event => {
       if (!settingsRef.current.interactive) return;
-      toPointer(event);
       if (sim.grab) {
-        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
-        raycaster.ray.at(sim.grab.reach, sim.grab.target);
+        if (event.pointerId !== grabbedPointer) return;
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) {
+          press = null;
+          setExpanded(true);
+        }
+        toPointer(event);
+        raycaster.ray.intersectPlane(dragPlane, dragTarget);
+        if (!expanded) sim.grab.target.copy(dragTarget);
         start();
         return;
       }
       if (event.pointerType === 'touch') return;
+      toPointer(event);
       hovering = !!pickCard();
       setCursor(hovering ? 'grab' : '');
     };
 
     const onPointerUp = event => {
-      if (!sim.grab) return;
+      if (event.pointerId !== grabbedPointer) return;
+      grabbedPointer = null;
       sim.grab = null;
       if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
       press = null;
-      canvas.releasePointerCapture?.(event.pointerId);
+      if (container.hasPointerCapture?.(event.pointerId)) container.releasePointerCapture(event.pointerId);
       setCursor(hovering && event.pointerType !== 'touch' ? 'grab' : '');
       start();
     };
@@ -1243,18 +1342,17 @@ const Lanyard = ({
       start();
     };
     container.addEventListener('keydown', onKeyDown);
-    canvas.addEventListener('pointerdown', onPointerDown);
-    canvas.addEventListener('pointermove', onPointerMove);
-    canvas.addEventListener('pointerup', onPointerUp);
-    canvas.addEventListener('pointercancel', onPointerUp);
-    canvas.addEventListener('lostpointercapture', onPointerUp);
-    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('pointermove', onPointerMove);
+    container.addEventListener('pointerup', onPointerUp);
+    container.addEventListener('pointercancel', onPointerUp);
+    container.addEventListener('lostpointercapture', onPointerUp);
+    container.addEventListener('touchstart', onTouchStart, { passive: false });
 
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
       view.height = Math.max(1, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(view.width, view.height, false);
+      if (!expanded) sizeSurface(view.width, view.height);
       apply();
       render();
     };
@@ -1282,12 +1380,12 @@ const Lanyard = ({
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
       container.removeEventListener('keydown', onKeyDown);
-      canvas.removeEventListener('pointerdown', onPointerDown);
-      canvas.removeEventListener('pointermove', onPointerMove);
-      canvas.removeEventListener('pointerup', onPointerUp);
-      canvas.removeEventListener('pointercancel', onPointerUp);
-      canvas.removeEventListener('lostpointercapture', onPointerUp);
-      canvas.removeEventListener('touchstart', onTouchStart);
+      container.removeEventListener('pointerdown', onPointerDown);
+      container.removeEventListener('pointermove', onPointerMove);
+      container.removeEventListener('pointerup', onPointerUp);
+      container.removeEventListener('pointercancel', onPointerUp);
+      container.removeEventListener('lostpointercapture', onPointerUp);
+      container.removeEventListener('touchstart', onTouchStart);
       [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
       [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
       [frontTexture, backTexture, strapTexture, grain, weave].forEach(texture => texture.dispose());
