@@ -67,11 +67,12 @@ const projects = [
   {
     label: 'bloodyrpg',
     theme: 'bloody-rpg',
+    role: 'Project Manager · Team project',
     image: './assets/project-bloody-rpg.webp',
     alt: 'bloodyrpg gameplay in Northgate Village showing the market, forge, and dungeon entrances',
     directoryOnly: true,
     description: 'A Java Swing turn-based RPG. Players choose a Warrior, Archer, or Mage, explore Northgate Village, and prepare for dungeon battles by healing at the market or upgrading at the forge.',
-    contribution: 'The code separates combat rules and dungeon progression from Swing screen rendering.',
+    contribution: 'I led project planning and contributed to development alongside the team from kickoff to completion.',
     tools: ['Java 17', 'Swing', 'AWT'],
     repository: 'https://github.com/Jecsen-uni/bloodyrpg'
   }
